@@ -451,6 +451,18 @@ jobs:
           version: ${{ inputs.version }}
           allow_version_mismatch: true
 
+      - name: Hide root checkout local changes (no -dirty suffix)
+        shell: bash
+        working-directory: ${{ github.workspace }}/kernel
+        run: |
+          set -euo pipefail
+          for d in KernelSU KernelSU-Next BakaSU FinaSU SukiSU-Ultra KowSU; do
+            [ -d "$d/.git" ] || continue
+            git -C "$d" diff --name-only -z HEAD --diff-filter=M |
+              (cd "$d" && xargs -0 -r git update-index --assume-unchanged --)
+            git -C "$d" describe --tags --always --dirty
+          done
+
       - name: Build Normal Kernel
         env:
           SOURCE_DATE_EPOCH: ${{ env.SOURCE_DATE_EPOCH }}
