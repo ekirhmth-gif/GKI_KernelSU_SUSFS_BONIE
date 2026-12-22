@@ -125,6 +125,9 @@ runs:
         echo "[+] KSU version: ${ksu_version} (30000 + ${ksu_count} commits at ${base_commit:0:12}, upstream ${upstream_branch})"
         echo "ROOT_BASE_COMMIT=$base_commit" >> "$GITHUB_ENV"
         echo "ROOT_VERSION_CODE=$ksu_version" >> "$GITHUB_ENV"
+        # Read the label while the checkout is still pristine: the Kbuild pin
+        # below modifies a tracked file and would otherwise add "-dirty".
+        root_version="$(git -C "$directory" describe --tags --always --dirty)"
         # Only override files that carry the git-derived heuristic; other root
         # implementations compute their own version and are left alone.
         kbuild="$directory/kernel/Kbuild"
@@ -143,7 +146,6 @@ runs:
           echo "Selected root checkout does not contain a kernel integration." >&2
           exit 1
         fi
-        root_version="$(git -C "$directory" describe --tags --always --dirty)"
 
         relative_kernel="$(realpath --relative-to="$drivers_dir" "$PWD/$directory/kernel")"
         ln -s "$relative_kernel" "$drivers_dir/kernelsu"
